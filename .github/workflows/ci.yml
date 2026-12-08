@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+
+jobs:
+  build-test-package:
+    runs-on: windows-2022
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Setup NuGet
+        uses: nuget/setup-nuget@v2
+
+      - name: Restore
+        run: nuget restore SimOverlay.sln -NonInteractive
+
+      - name: Build
+        run: msbuild SimOverlay.sln /t:Build /p:Configuration=Release /p:Platform="Any CPU" /m /v:minimal /nologo
+
+      - name: Install NUnit Console
+        shell: pwsh
+        run: |
+          nuget install NUnit.ConsoleRunner -Version 3.16.3 -OutputDirectory tools -NonInteractive
+          $nunit = Get-ChildItem -Path tools -Filter "nunit3-console.exe" -Recurse |
+            Where-Object { $_.FullName -match "NUnit\.ConsoleRunner" } |
+            Select-Object -First 1
+          if (-not $nunit) { throw "nunit3-console.exe not found" }
+          "NUNIT_CONSOLE=$($nunit.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Test
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path artifacts/test-results | Out-Null
+          & $env:NUNIT_CONSOLE "tests\SimOverlay.Tests\bin\Release\SimOverlay.Tests.dll" `
+            --result="artifacts\test-results\SimOverlay.Tests.xml" `
+            --work="artifacts\test-results"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Package
+        shell: pwsh
+        run: |
+          # Package without rebuilding (already built)
+          $props = [xml](Get-Content Directory.Build.props)
+          $Version = $props.Project.PropertyGroup.Version
+          if ($Version -is [array]) { $Version = $Version[0] }
+          $stage = "artifacts/package/SimOverlay-$Version"
+          New-Item -ItemType Directory -Force -Path $stage, artifacts | Out-Null
+          Copy-Item src/SimOverlay/bin/Release/SimOverlay.exe $stage
+          Copy-Item src/SimOverlay/bin/Release/SimOverlay.Core.dll $stage
+          Copy-Item src/SimOverlay.Updater/bin/Release/SimOverlay.Updater.exe $stage
+          Copy-Item LICENSE $stage -ErrorAction SilentlyContinue
+          Set-Content -Path "$stage/VERSION" -Value $Version
+          $zipName = "SimOverlay-$Version-win-anycpu.zip"
+          $zipPath = "artifacts/$zipName"
+          if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          [System.IO.Compression.ZipFile]::CreateFromDirectory((Resolve-Path $stage), (Join-Path (Resolve-Path artifacts) $zipName))
+          $sha = (Get-FileHash -Algorithm SHA256 -Path $zipPath).Hash.ToLowerInvariant()
+          Set-Content -Path artifacts/SHA256SUMS.txt -Value "$sha  $zipName"
+          @{
+            version = "$Version"
+            channel = "stable"
+            publishedAt = (Get-Date).ToUniversalTime().ToString("o")
+            url = "https://github.com/${{ github.repository }}/releases/download/v$Version/$zipName"
+            sha256 = $sha
+            minAppVersion = "0.1.0"
+            releaseNotesUrl = "https://github.com/${{ github.repository }}/releases/tag/v$Version"
+          } | ConvertTo-Json | Set-Content artifacts/latest.json -Encoding UTF8
+          Write-Host "Package $zipName sha256=$sha"
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: SimOverlay-portable
+          path: |
+            artifacts/*.zip
+            artifacts/latest.json
+            artifacts/SHA256SUMS.txt
+            artifacts/test-results/*.xml

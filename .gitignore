@@ -1,0 +1,67 @@
+## Build outputs
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa]rtifacts/
+[Pp]ackages/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.vspscc
+*.vssscc
+.vs/
+
+## NuGet
+*.nupkg
+**/packages/*
+!**/packages/build/
+project.lock.json
+project.fragment.lock.json
+
+## Test / coverage
+[Tt]est[Rr]esult*/
+[Bb]uild[Ll]og.*
+*.trx
+*.coverage
+*.coveragexml
+TestResults/
+
+## Local tools / downloaded binaries
+tools/nuget.exe
+tools/NUnit.ConsoleRunner*/
+tools/nunit/
+
+## OS / IDE
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.swp
+*~
+.idea/
+*.DotSettings.user
+
+## Packaging / local releases
+dist/
+artifacts/
+*.zip
+!docs/**/*.zip
+
+## Secrets — never commit
+*.pfx
+*.p12
+*.snk
+.env
+.env.*
+secrets/
+**/appsettings.*.local.json
+github_token*
+*_token.txt
+credentials.json
+
+## Logs
+*.log
+logs/
