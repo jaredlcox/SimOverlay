@@ -21,6 +21,9 @@ namespace SimOverlay.Tests
                 settings.AlwaysOnTop = false;
                 settings.LastUrl = "https://example.org/live";
                 settings.MonitorDeviceName = @"\\.\DISPLAY2";
+                settings.MinimizeToTray = false;
+                settings.CloseToTray = false;
+                settings.StartWithWindows = true;
                 settings.Save(path);
 
                 var loaded = AppSettings.Load(path);
@@ -31,6 +34,9 @@ namespace SimOverlay.Tests
                 Assert.That(loaded.AlwaysOnTop, Is.False);
                 Assert.That(loaded.LastUrl, Is.EqualTo("https://example.org/live"));
                 Assert.That(loaded.MonitorDeviceName, Is.EqualTo(@"\\.\DISPLAY2"));
+                Assert.That(loaded.MinimizeToTray, Is.False);
+                Assert.That(loaded.CloseToTray, Is.False);
+                Assert.That(loaded.StartWithWindows, Is.True);
             }
             finally
             {

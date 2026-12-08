@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-08
+
+### Added
+
+- System tray icon with Show, Hide, preference toggles, and Exit.
+- Minimize-to-tray and close-to-tray behavior (both enabled by default).
+- Per-user Start with Windows via HKCU Run (no elevation / no GPO).
+- Settings flags: `minimizeToTray`, `closeToTray`, `startWithWindows`.
+
 ## [0.2.0] - 2026-12-08
 
 ### Added
@@ -31,6 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Architecture, roadmap, and agent development guidance documents.
 - Minimal smoke UI to detect Edge/Chrome and launch Chromium app mode.
 
-[Unreleased]: https://github.com/OWNER/SimOverlay/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/OWNER/SimOverlay/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/OWNER/SimOverlay/releases/tag/v0.3.0
 [0.2.0]: https://github.com/OWNER/SimOverlay/releases/tag/v0.2.0
 [0.1.0]: https://github.com/OWNER/SimOverlay/releases/tag/v0.1.0

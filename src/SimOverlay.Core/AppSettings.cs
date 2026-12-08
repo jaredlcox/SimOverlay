@@ -34,6 +34,15 @@ namespace SimOverlay.Core
         [DataMember(Name = "monitorDeviceName")]
         public string MonitorDeviceName { get; set; }
 
+        [DataMember(Name = "minimizeToTray")]
+        public bool MinimizeToTray { get; set; } = true;
+
+        [DataMember(Name = "closeToTray")]
+        public bool CloseToTray { get; set; } = true;
+
+        [DataMember(Name = "startWithWindows")]
+        public bool StartWithWindows { get; set; }
+
         public static AppSettings CreateDefault()
         {
             return new AppSettings();

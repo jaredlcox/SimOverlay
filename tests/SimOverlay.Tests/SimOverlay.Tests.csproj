@@ -44,6 +44,7 @@
     <Compile Include="IntegrityTests.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="SimulatorGuardTests.cs" />
+    <Compile Include="StartupRegistrationTests.cs" />
     <Compile Include="UpdateApplierTests.cs" />
     <Compile Include="UpdateManifestTests.cs" />
     <Compile Include="WindowBoundsHelperTests.cs" />

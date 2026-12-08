@@ -12,6 +12,8 @@ namespace SimOverlay
         private readonly AppSettings _settings;
         private readonly BrowserLauncher _launcher;
         private readonly BrowserSession _session;
+        private readonly StartupRegistration _startup;
+        private readonly TrayIconController _tray;
         private readonly Timer _persistTimer;
         private readonly Timer _syncTimer;
 
@@ -20,12 +22,15 @@ namespace SimOverlay
         private readonly Button _launchButton;
         private readonly Button _stopButton;
         private readonly CheckBox _topMostCheck;
+        private readonly CheckBox _startWithWindowsCheck;
         private readonly Label _statusLabel;
         private readonly Panel _contentPanel;
         private readonly Label _contentHint;
 
         private bool _suspendPersist;
         private bool _isClosing;
+        private bool _exitRequested;
+        private bool _syncingUi;
 
         public MainForm()
         {
@@ -34,12 +39,16 @@ namespace SimOverlay
             _settings = AppSettings.Load(_paths.SettingsPath);
             _launcher = new BrowserLauncher(_paths);
             _session = new BrowserSession(_launcher);
+            _startup = new StartupRegistration();
+
+            // Keep settings and registry in sync on launch (registry is source of truth for enabled state).
+            _settings.StartWithWindows = _startup.IsEnabled();
 
             Text = "SimOverlay";
             Name = "SimOverlayMain";
             Font = new Font("Segoe UI", 9F, FontStyle.Regular, GraphicsUnit.Point);
             FormBorderStyle = FormBorderStyle.Sizable;
-            MinimumSize = new Size(480, 360);
+            MinimumSize = new Size(520, 360);
             StartPosition = FormStartPosition.Manual;
             ShowInTaskbar = true;
             KeyPreview = true;
@@ -47,7 +56,7 @@ namespace SimOverlay
             _toolbar = new Panel
             {
                 Dock = DockStyle.Top,
-                Height = 72,
+                Height = 96,
                 Padding = new Padding(8),
                 BackColor = Color.FromArgb(32, 36, 40)
             };
@@ -92,24 +101,33 @@ namespace SimOverlay
                 Text = "Always on top",
                 ForeColor = Color.White,
                 AutoSize = true,
-                Location = new Point(380, 8),
-                Anchor = AnchorStyles.Top | AnchorStyles.Right,
+                Location = new Point(12, 68),
                 Checked = _settings.AlwaysOnTop
             };
             _topMostCheck.CheckedChanged += OnTopMostChanged;
+
+            _startWithWindowsCheck = new CheckBox
+            {
+                Text = "Start with Windows",
+                ForeColor = Color.White,
+                AutoSize = true,
+                Location = new Point(140, 68),
+                Checked = _settings.StartWithWindows
+            };
+            _startWithWindowsCheck.CheckedChanged += OnStartWithWindowsChanged;
 
             _toolbar.Controls.Add(title);
             _toolbar.Controls.Add(_urlBox);
             _toolbar.Controls.Add(_launchButton);
             _toolbar.Controls.Add(_stopButton);
             _toolbar.Controls.Add(_topMostCheck);
+            _toolbar.Controls.Add(_startWithWindowsCheck);
             _toolbar.Resize += (s, e) => LayoutToolbar();
 
             _contentPanel = new Panel
             {
                 Dock = DockStyle.Fill,
-                BackColor = Color.FromArgb(24, 26, 28),
-                Padding = new Padding(0)
+                BackColor = Color.FromArgb(24, 26, 28)
             };
 
             _contentHint = new Label
@@ -119,7 +137,7 @@ namespace SimOverlay
                 ForeColor = Color.FromArgb(180, 180, 180),
                 Text = "Browser content aligns to this area." + Environment.NewLine +
                        "Enter a URL and click Open." + Environment.NewLine + Environment.NewLine +
-                       "Drag and resize this window; position is saved automatically."
+                       "Minimize or close can send SimOverlay to the tray."
             };
             _contentPanel.Controls.Add(_contentHint);
 
@@ -148,6 +166,35 @@ namespace SimOverlay
             _syncTimer = new Timer { Interval = 250 };
             _syncTimer.Tick += (s, e) => SyncBrowserWindow();
 
+            _tray = new TrayIconController();
+            _tray.ShowRequested += (s, e) => ShowFromTray();
+            _tray.HideRequested += (s, e) => HideToTray(showBalloon: false);
+            _tray.ExitRequested += (s, e) => ExitApplication();
+            _tray.AlwaysOnTopChanged += (s, enabled) =>
+            {
+                if (_syncingUi) return;
+                _topMostCheck.Checked = enabled;
+            };
+            _tray.MinimizeToTrayChanged += (s, enabled) =>
+            {
+                if (_syncingUi) return;
+                _settings.MinimizeToTray = enabled;
+                PersistSettings();
+                SyncTrayMenu();
+            };
+            _tray.CloseToTrayChanged += (s, enabled) =>
+            {
+                if (_syncingUi) return;
+                _settings.CloseToTray = enabled;
+                PersistSettings();
+                SyncTrayMenu();
+            };
+            _tray.StartWithWindowsChanged += (s, enabled) =>
+            {
+                if (_syncingUi) return;
+                _startWithWindowsCheck.Checked = enabled;
+            };
+
             Load += OnFormLoad;
             LocationChanged += (s, e) => SchedulePersist();
             SizeChanged += (s, e) =>
@@ -155,11 +202,14 @@ namespace SimOverlay
                 SchedulePersist();
                 SyncBrowserWindow();
             };
+            Resize += OnResize;
             FormClosing += OnFormClosing;
             KeyDown += OnKeyDown;
+            VisibleChanged += (s, e) => SyncTrayMenu();
 
             LayoutToolbar();
             RefreshBrowserAvailability();
+            SyncTrayMenu();
         }
 
         private void OnFormLoad(object sender, EventArgs e)
@@ -167,7 +217,8 @@ namespace SimOverlay
             ApplyRestoredBounds();
             TopMost = _settings.AlwaysOnTop;
             WindowZOrder.SetAlwaysOnTop(Handle, _settings.AlwaysOnTop);
-            SetStatus("Overlay ready. aboutGOLF coexistence is unverified on bay hardware.");
+            SetStatus("Overlay ready. Use the tray icon to show, hide, or exit.");
+            SyncTrayMenu();
         }
 
         private void ApplyRestoredBounds()
@@ -199,7 +250,6 @@ namespace SimOverlay
             var right = _toolbar.ClientSize.Width - 12;
             _stopButton.Left = right - _stopButton.Width;
             _launchButton.Left = _stopButton.Left - 8 - _launchButton.Width;
-            _topMostCheck.Left = Math.Max(200, _launchButton.Left - 8 - _topMostCheck.Width);
             _urlBox.Width = Math.Max(120, _launchButton.Left - 20 - _urlBox.Left);
         }
 
@@ -284,7 +334,7 @@ namespace SimOverlay
 
         private void SyncBrowserWindow()
         {
-            if (_isClosing || !_session.IsRunning)
+            if (_isClosing || !_session.IsRunning || !Visible)
             {
                 if (!_session.IsRunning)
                 {
@@ -309,11 +359,117 @@ namespace SimOverlay
 
         private void OnTopMostChanged(object sender, EventArgs e)
         {
+            if (_syncingUi)
+            {
+                return;
+            }
+
             TopMost = _topMostCheck.Checked;
             WindowZOrder.SetAlwaysOnTop(Handle, _topMostCheck.Checked);
             _settings.AlwaysOnTop = _topMostCheck.Checked;
             SyncBrowserWindow();
             PersistSettings();
+            SyncTrayMenu();
+        }
+
+        private void OnStartWithWindowsChanged(object sender, EventArgs e)
+        {
+            if (_syncingUi)
+            {
+                return;
+            }
+
+            try
+            {
+                _startup.SetEnabled(_startWithWindowsCheck.Checked, Application.ExecutablePath);
+                _settings.StartWithWindows = _startWithWindowsCheck.Checked;
+                PersistSettings();
+                SyncTrayMenu();
+                SetStatus(_startWithWindowsCheck.Checked
+                    ? "Start with Windows enabled (per-user HKCU Run)."
+                    : "Start with Windows disabled.");
+            }
+            catch (Exception ex)
+            {
+                _syncingUi = true;
+                _startWithWindowsCheck.Checked = _startup.IsEnabled();
+                _syncingUi = false;
+                SetStatus("Startup registration failed: " + ex.Message, error: true);
+                MessageBox.Show(this, ex.Message, "SimOverlay", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
+        private void OnResize(object sender, EventArgs e)
+        {
+            if (_isClosing || _exitRequested)
+            {
+                return;
+            }
+
+            if (WindowState == FormWindowState.Minimized && _settings.MinimizeToTray)
+            {
+                HideToTray(showBalloon: true);
+            }
+        }
+
+        private void HideToTray(bool showBalloon)
+        {
+            if (!Visible && WindowState == FormWindowState.Minimized)
+            {
+                // Already hidden path.
+            }
+
+            ShowInTaskbar = false;
+            Hide();
+            WindowState = FormWindowState.Normal;
+            SyncTrayMenu();
+            if (showBalloon)
+            {
+                _tray.ShowBalloon("SimOverlay", "Still running in the notification area.");
+            }
+
+            SetStatus("Hidden to tray.");
+        }
+
+        private void ShowFromTray()
+        {
+            ShowInTaskbar = true;
+            Show();
+            if (WindowState == FormWindowState.Minimized)
+            {
+                WindowState = FormWindowState.Normal;
+            }
+
+            Activate();
+            TopMost = _settings.AlwaysOnTop;
+            WindowZOrder.SetAlwaysOnTop(Handle, _settings.AlwaysOnTop);
+            SyncBrowserWindow();
+            SyncTrayMenu();
+            SetStatus("Restored from tray.");
+        }
+
+        private void ExitApplication()
+        {
+            _exitRequested = true;
+            Close();
+        }
+
+        private void SyncTrayMenu()
+        {
+            _syncingUi = true;
+            try
+            {
+                _tray.SyncMenuState(
+                    _settings.AlwaysOnTop,
+                    _settings.MinimizeToTray,
+                    _settings.CloseToTray,
+                    _settings.StartWithWindows,
+                    Visible && WindowState != FormWindowState.Minimized);
+            }
+            finally
+            {
+                _syncingUi = false;
+            }
         }
 
         private void OnKeyDown(object sender, KeyEventArgs e)
@@ -350,31 +506,38 @@ namespace SimOverlay
                 return;
             }
 
-            if (WindowState != FormWindowState.Normal)
+            if (Visible && WindowState == FormWindowState.Normal)
             {
-                return;
+                _settings.WindowX = Left;
+                _settings.WindowY = Top;
+                _settings.WindowWidth = Width;
+                _settings.WindowHeight = Height;
+
+                var screen = Screen.FromControl(this);
+                _settings.MonitorDeviceName = screen != null ? screen.DeviceName : null;
             }
 
-            _settings.WindowX = Left;
-            _settings.WindowY = Top;
-            _settings.WindowWidth = Width;
-            _settings.WindowHeight = Height;
             _settings.AlwaysOnTop = _topMostCheck.Checked;
             _settings.LastUrl = (_urlBox.Text ?? string.Empty).Trim();
-
-            var screen = Screen.FromControl(this);
-            _settings.MonitorDeviceName = screen != null ? screen.DeviceName : null;
+            _settings.StartWithWindows = _startWithWindowsCheck.Checked;
             _settings.Save(_paths.SettingsPath);
         }
 
         private void OnFormClosing(object sender, FormClosingEventArgs e)
         {
+            if (!_exitRequested && _settings.CloseToTray && e.CloseReason == CloseReason.UserClosing)
+            {
+                e.Cancel = true;
+                HideToTray(showBalloon: true);
+                return;
+            }
+
             _isClosing = true;
             _persistTimer.Stop();
             _syncTimer.Stop();
             PersistSettings();
-            // Leave the browser running so an accidental close of the host does not kill media.
             _session.Dispose();
+            _tray.Dispose();
         }
 
         private void SetStatus(string message, bool error = false)
@@ -390,6 +553,7 @@ namespace SimOverlay
                 _persistTimer.Dispose();
                 _syncTimer.Dispose();
                 _session.Dispose();
+                _tray.Dispose();
             }
 
             base.Dispose(disposing);

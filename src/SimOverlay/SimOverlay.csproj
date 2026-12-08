@@ -45,6 +45,7 @@
     </Compile>
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="TrayIconController.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\SimOverlay.Core\SimOverlay.Core.csproj">

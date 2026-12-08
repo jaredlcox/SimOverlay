@@ -1,6 +1,6 @@
 # Roadmap
 
-Semantic versioning: Phase 0 shipped as **0.1.0**; Phase 1 ships as **0.2.0**. Later phases increment minor versions until 1.0.0 production release.
+Semantic versioning: Phase 0 **0.1.0**, Phase 1 **0.2.0**, Phase 2 **0.3.0**. Later phases increment minor versions until 1.0.0 production release.
 
 ---
 
@@ -30,7 +30,7 @@ Semantic versioning: Phase 0 shipped as **0.1.0**; Phase 1 ships as **0.2.0**. L
 
 ---
 
-## Phase 1 — Core overlay browser and window management (current)
+## Phase 1 — Core overlay browser and window management
 
 **Goal:** Dedicated floating browser window suitable for use beside simulator software.
 
@@ -52,7 +52,7 @@ Semantic versioning: Phase 0 shipped as **0.1.0**; Phase 1 ships as **0.2.0**. L
 
 ---
 
-## Phase 2 — Persistent settings, tray, startup
+## Phase 2 — Persistent settings, tray, startup (current)
 
 **Goal:** Day-to-day operability without a visible settings burden.
 
@@ -65,10 +65,10 @@ Semantic versioning: Phase 0 shipped as **0.1.0**; Phase 1 ships as **0.2.0**. L
 
 ### Acceptance criteria
 
-- [ ] Settings survive app updates (LocalAppData)
-- [ ] Tray can show/hide/exit
-- [ ] Startup registration works for the current user without elevation
-- [ ] Missing/corrupt settings fall back safely
+- [x] Settings survive app updates (LocalAppData)
+- [x] Tray can show/hide/exit
+- [x] Startup registration works for the current user without elevation (HKCU Run)
+- [x] Missing/corrupt settings fall back safely
 
 ---
 
