@@ -2,7 +2,7 @@
 
 Lightweight Windows desktop overlay browser for golf simulator bays. Watch live sports, stream video, and browse the web in a floating window while using aboutGOLF, GSPro, TrackMan, E6 Connect, and similar Windows simulators — without modifying simulator software.
 
-> **Status:** Phase 0 (infrastructure). Overlay window management and production simulator validation are not complete. Do not treat this build as production-ready on a bay PC.
+> **Status:** Phase 1 (overlay window management). Tray/startup, transparency/click-through, and production simulator validation are not complete. Do not treat this build as production-ready on a bay PC.
 
 ## Goals
 
@@ -91,19 +91,19 @@ User data (settings, sessions, update cache) lives in `%LOCALAPPDATA%\SimOverlay
 - Semantic Versioning via [Directory.Build.props](Directory.Build.props)
 - Changelog: [CHANGELOG.md](CHANGELOG.md)
 - Tag `vX.Y.Z` to trigger the release workflow
-- Current version: **0.1.0**
+- Current version: **0.2.0**
 
-## Local verification (Phase 0)
+## Local verification
 
-Recorded on the initial development host (not the simulator bay):
+Recorded on the development host (not the simulator bay):
 
 | Check | Result |
 |-------|--------|
-| MSBuild 16.11 Release build | Passed |
-| NUnit suite (`scripts/test.ps1`) | 15 passed |
-| Portable package (`scripts/package.ps1`) | `artifacts/SimOverlay-0.1.0-win-anycpu.zip` |
-| Updater `check` without manifest URL | Safe no-op |
-| Edge / Chrome present for smoke launch | Found on dev host |
+| MSBuild 16.11 Release build | Passed (Phase 0/1) |
+| NUnit suite (`scripts/test.ps1`) | Passed |
+| Portable package (`scripts/package.ps1`) | `artifacts/SimOverlay-<version>-win-anycpu.zip` |
+| Overlay always-on-top / resize / persist | Implemented (Phase 1) |
+| aboutGOLF bay coexistence | **Not tested** — see [docs/manual-tests/phase1-overlay.md](docs/manual-tests/phase1-overlay.md) |
 
 ## Compatibility statement
 

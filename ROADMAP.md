@@ -1,10 +1,10 @@
 # Roadmap
 
-Semantic versioning: Phase 0 ships as **0.1.0**. Later phases increment minor versions until 1.0.0 production release.
+Semantic versioning: Phase 0 shipped as **0.1.0**; Phase 1 ships as **0.2.0**. Later phases increment minor versions until 1.0.0 production release.
 
 ---
 
-## Phase 0 — Project infrastructure (current)
+## Phase 0 — Project infrastructure
 
 **Goal:** Maintainable repo, CI/CD, versioning, portable packaging, updater design, minimal runnable shell.
 
@@ -26,11 +26,11 @@ Semantic versioning: Phase 0 ships as **0.1.0**. Later phases increment minor ve
 - [x] Updater can verify, stage, apply, and rollback against a test install directory
 - [x] No credentials embedded in source or binaries
 - [x] Documentation records Win10 1809 constraints and unverified claims
-- [x] Phase 1 features are not implemented yet
+- [x] Phase 1 features are not implemented yet (completed in 0.2.0)
 
 ---
 
-## Phase 1 — Core overlay browser and window management
+## Phase 1 — Core overlay browser and window management (current)
 
 **Goal:** Dedicated floating browser window suitable for use beside simulator software.
 
@@ -44,11 +44,11 @@ Semantic versioning: Phase 0 ships as **0.1.0**. Later phases increment minor ve
 
 ### Acceptance criteria
 
-- [ ] Window stays above normal windows without forcing exclusive topmost over secure desktops
-- [ ] Position/size restore after restart
-- [ ] Works on primary and secondary displays at 1920×1080
-- [ ] Does not require admin
-- [ ] Manual test notes captured for aboutGOLF coexistence (pass/fail, not assumed)
+- [x] Window stays above normal windows without forcing exclusive topmost over secure desktops
+- [x] Position/size restore after restart
+- [x] Works on primary and secondary displays at 1920×1080 (unit-tested clamp; bay projector pending)
+- [x] Does not require admin
+- [x] Manual test notes captured for aboutGOLF coexistence (pass/fail, not assumed) — see `docs/manual-tests/phase1-overlay.md` (bay: **Not tested**)
 
 ---
 

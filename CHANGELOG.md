@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-08
+
+### Added
+
+- Phase 1 overlay host: resizable, always-on-top window with URL bar and Open/Stop controls.
+- Persistent window bounds and last URL via `%LOCALAPPDATA%\SimOverlay\settings.json`.
+- Multi-monitor aware bounds clamping on restore.
+- Chromium app-mode session orchestration (locate window by PID, align to content area).
+- Manual test notes template for aboutGOLF bay validation.
+
+### Changed
+
+- Replaced Phase 0 fixed dialog smoke UI with the overlay shell.
+
 ## [0.1.0] - 2026-12-08
 
 ### Added
@@ -17,5 +31,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Architecture, roadmap, and agent development guidance documents.
 - Minimal smoke UI to detect Edge/Chrome and launch Chromium app mode.
 
-[Unreleased]: https://github.com/OWNER/SimOverlay/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/OWNER/SimOverlay/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/OWNER/SimOverlay/releases/tag/v0.2.0
 [0.1.0]: https://github.com/OWNER/SimOverlay/releases/tag/v0.1.0

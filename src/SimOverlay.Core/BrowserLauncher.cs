@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
+using System.Text;
 
 namespace SimOverlay.Core
 {
@@ -68,7 +70,7 @@ namespace SimOverlay.Core
                 Path.Combine(localAppData, "Google", "Chrome", "Application", "chrome.exe"));
         }
 
-        public Process StartAppMode(string url, BrowserInfo browser = null)
+        public Process StartAppMode(string url, BrowserInfo browser = null, ScreenRect? windowBounds = null)
         {
             if (string.IsNullOrWhiteSpace(url))
             {
@@ -84,24 +86,33 @@ namespace SimOverlay.Core
 
             _paths.EnsureUserDirectories();
 
-            var args = string.Format(
-                CultureInvariant("--user-data-dir=\"{0}\" --app={1} --no-first-run --disable-features=TranslateUI"),
+            var args = new StringBuilder();
+            args.AppendFormat(
+                CultureInfo.InvariantCulture,
+                "--user-data-dir=\"{0}\" --app={1} --no-first-run --disable-features=TranslateUI",
                 _paths.BrowserProfileDirectory,
                 url);
+
+            if (windowBounds.HasValue)
+            {
+                var b = windowBounds.Value;
+                args.AppendFormat(
+                    CultureInfo.InvariantCulture,
+                    " --window-position={0},{1} --window-size={2},{3}",
+                    b.X,
+                    b.Y,
+                    Math.Max(b.Width, 200),
+                    Math.Max(b.Height, 150));
+            }
 
             var startInfo = new ProcessStartInfo
             {
                 FileName = selected.ExecutablePath,
-                Arguments = args,
+                Arguments = args.ToString(),
                 UseShellExecute = false
             };
 
             return Process.Start(startInfo);
-        }
-
-        private static string CultureInvariant(string format, params object[] args)
-        {
-            return string.Format(System.Globalization.CultureInfo.InvariantCulture, format, args);
         }
     }
 }

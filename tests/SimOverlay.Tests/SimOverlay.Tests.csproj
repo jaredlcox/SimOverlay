@@ -38,6 +38,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="AppPathsTests.cs" />
+    <Compile Include="AppSettingsTests.cs" />
     <Compile Include="AppVersionTests.cs" />
     <Compile Include="BrowserLauncherTests.cs" />
     <Compile Include="IntegrityTests.cs" />
@@ -45,6 +46,7 @@
     <Compile Include="SimulatorGuardTests.cs" />
     <Compile Include="UpdateApplierTests.cs" />
     <Compile Include="UpdateManifestTests.cs" />
+    <Compile Include="WindowBoundsHelperTests.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\SimOverlay.Core\SimOverlay.Core.csproj">

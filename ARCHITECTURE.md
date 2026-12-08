@@ -22,7 +22,7 @@ SimOverlay.Updater.exe  Download, verify, stage, apply, rollback.
 msedge.exe / chrome.exe External Chromium in --app mode (Phases 0–4).
 ```
 
-Browser content is **not** embedded in Phase 0. Later phases may host or reparent Chromium windows via Win32; WebView2 is intentionally avoided for the target PC’s update constraints.
+Browser content is **orchestrated** (not HWND-embedded) in Phase 1: Chromium runs as a separate `--app` process and SimOverlay locates its top-level window by PID, then moves/resizes it to the overlay content area. HWND reparenting/`SetParent` is avoided because modern Edge/Chrome often break under embedding. WebView2 remains intentionally unused for the target PC’s update constraints.
 
 ## Logical components
 
@@ -99,13 +99,14 @@ No GitHub tokens or credentials are embedded in binaries. Public release assets 
 | Display | 1920×1080 projector + possible multi-monitor | Phase 1+/6 |
 | Simulator | aboutGOLF may use exclusive fullscreen / GPU flip | Unverified |
 
-## Known limitations (Phase 0)
+## Known limitations (Phase 1)
 
-- No always-on-top overlay chrome yet.
-- No click-through, transparency, or global hotkeys yet.
+- Browser is a separate top-level window aligned to the host content area (not an in-process control).
+- No click-through, transparency, borderless viewing mode, or global hotkeys yet (Phase 3).
+- No system tray / startup registration yet (Phase 2).
 - No Authenticode signing (SHA-256 only).
 - Streaming DRM in `--app` / custom profiles is unverified.
-- Overlay vs simulator z-order and input focus is unverified.
+- Overlay vs aboutGOLF z-order and exclusive fullscreen coexistence is **unverified on bay hardware**.
 - CI runners are not the bay PC; green CI does not equal bay compatibility.
 
 ## Future evolution

@@ -41,13 +41,20 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="AppPaths.cs" />
+    <Compile Include="AppSettings.cs" />
     <Compile Include="AppVersion.cs" />
     <Compile Include="BrowserLauncher.cs" />
+    <Compile Include="BrowserSession.cs" />
+    <Compile Include="BrowserWindowLocator.cs" />
     <Compile Include="Integrity.cs" />
+    <Compile Include="NativeMethods.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="ScreenRect.cs" />
     <Compile Include="SimulatorGuard.cs" />
     <Compile Include="UpdateApplier.cs" />
     <Compile Include="UpdateManifest.cs" />
+    <Compile Include="WindowBoundsHelper.cs" />
+    <Compile Include="WindowZOrder.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net472">

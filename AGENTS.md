@@ -17,7 +17,7 @@ Build a portable Windows overlay browser for golf simulator PCs. Compatibility w
 7. **Updates must not** apply while configured simulator processes are running.
 8. Prefer clear separation of responsibilities; avoid unnecessary abstractions and NuGet packages.
 9. Document known limitations. **Do not** claim Windows/bay compatibility without appropriate testing.
-10. Do **not** start Phase 1+ overlay features until Phase 0 has been reviewed and approved (Phase 0 is the current baseline).
+10. Respect phase discipline: do **not** start the next phase until the current phase has been reviewed and approved. Current baseline after Phase 1: **0.2.0**.
 
 ## Target stack (locked)
 
@@ -82,15 +82,15 @@ powershell -ExecutionPolicy Bypass -File .\scripts\package.ps1
 
 ## Phase discipline
 
-| Phase | Focus |
-|-------|--------|
-| 0 | Infrastructure, docs, CI, updater, smoke app |
-| 1 | Overlay window management |
-| 2 | Settings, tray, startup |
-| 3 | Transparency, click-through, borderless, hotkeys |
-| 4 | Bookmarks, navigation, streaming |
-| 5 | Simulator detection / prefs |
-| 6 | Bay testing, performance, 1.0.0 |
+| Phase | Focus | Status |
+|-------|--------|--------|
+| 0 | Infrastructure, docs, CI, updater, smoke app | Done (0.1.0) |
+| 1 | Overlay window management | Done (0.2.0) |
+| 2 | Settings polish, tray, startup | Next |
+| 3 | Transparency, click-through, borderless, hotkeys | Pending |
+| 4 | Bookmarks, navigation, streaming | Pending |
+| 5 | Simulator detection / prefs | Pending |
+| 6 | Bay testing, performance, 1.0.0 | Pending |
 
 Do not jump ahead of the approved phase without human approval.
 
