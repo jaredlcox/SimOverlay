@@ -1,6 +1,6 @@
 # Roadmap
 
-Semantic versioning: Phase 0 **0.1.0**, Phase 1 **0.2.0**, Phase 2 **0.3.0**. Later phases increment minor versions until 1.0.0 production release.
+Semantic versioning: Phase 0 **0.1.0**, Phase 1 **0.2.0**, Phase 2 **0.3.0**, Phase 3 **0.4.0**. Later phases increment minor versions until 1.0.0 production release.
 
 ---
 
@@ -52,7 +52,7 @@ Semantic versioning: Phase 0 **0.1.0**, Phase 1 **0.2.0**, Phase 2 **0.3.0**. La
 
 ---
 
-## Phase 2 — Persistent settings, tray, startup (current)
+## Phase 2 — Persistent settings, tray, startup
 
 **Goal:** Day-to-day operability without a visible settings burden.
 
@@ -72,7 +72,7 @@ Semantic versioning: Phase 0 **0.1.0**, Phase 1 **0.2.0**, Phase 2 **0.3.0**. La
 
 ---
 
-## Phase 3 — Transparency, click-through, borderless, shortcuts
+## Phase 3 — Transparency, click-through, borderless, shortcuts (current)
 
 **Goal:** Non-intrusive overlay while swinging / using sim UI.
 
@@ -85,11 +85,11 @@ Semantic versioning: Phase 0 **0.1.0**, Phase 1 **0.2.0**, Phase 2 **0.3.0**. La
 
 ### Acceptance criteria
 
-- [ ] Opacity adjustable and persisted
-- [ ] Click-through lets clicks reach windows beneath when enabled
-- [ ] Hotkeys do not require admin
-- [ ] Documented conflict guidance if sim captures the same keys
-- [ ] No crash when toggling styles rapidly
+- [x] Opacity adjustable and persisted
+- [x] Click-through lets clicks reach windows beneath when enabled
+- [x] Hotkeys do not require admin
+- [x] Documented conflict guidance if sim captures the same keys — see `docs/manual-tests/phase3-overlay-modes.md`
+- [x] No crash when toggling styles rapidly (idempotent helpers)
 
 ---
 

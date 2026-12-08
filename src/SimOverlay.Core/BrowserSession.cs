@@ -44,7 +44,7 @@ namespace SimOverlay.Core
             get { return _process == null ? 0 : _process.Id; }
         }
 
-        public void Start(string url, ScreenRect contentBounds, bool alwaysOnTop)
+        public void Start(string url, ScreenRect contentBounds, bool alwaysOnTop, int opacityPercent = 100, bool clickThrough = false)
         {
             ThrowIfDisposed();
             Stop(closeBrowser: true);
@@ -57,11 +57,10 @@ namespace SimOverlay.Core
 
             if (!TryAttachWindow(TimeSpan.FromSeconds(8)))
             {
-                // Browser may still be starting; caller can retry SyncBounds later.
                 return;
             }
 
-            SyncBounds(contentBounds, alwaysOnTop);
+            SyncBounds(contentBounds, alwaysOnTop, opacityPercent, clickThrough);
         }
 
         public bool TryAttachWindow(TimeSpan timeout)
@@ -88,7 +87,7 @@ namespace SimOverlay.Core
             return false;
         }
 
-        public bool SyncBounds(ScreenRect contentBounds, bool alwaysOnTop)
+        public bool SyncBounds(ScreenRect contentBounds, bool alwaysOnTop, int opacityPercent = 100, bool clickThrough = false)
         {
             ThrowIfDisposed();
             if (!IsRunning)
@@ -108,6 +107,8 @@ namespace SimOverlay.Core
 
             WindowZOrder.MoveResize(_windowHandle, contentBounds, activate: false);
             WindowZOrder.SetAlwaysOnTop(_windowHandle, alwaysOnTop);
+            WindowStyleHelper.SetOpacity(_windowHandle, opacityPercent);
+            WindowStyleHelper.SetClickThrough(_windowHandle, clickThrough);
             return true;
         }
 

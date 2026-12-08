@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-08
+
+### Added
+
+- Adjustable opacity (20–100%) for host and orchestrated browser window.
+- Click-through mode via `WS_EX_TRANSPARENT` (toggle from UI, tray, or hotkey).
+- Borderless viewing mode with toolbar drag to move the window.
+- Global hotkeys: Ctrl+Shift+O/C/B and Ctrl+Shift+Up/Down (optional, no admin).
+
+### Fixed
+
+- Open/Stop toolbar buttons now use black text on a light background for readability.
+
 ## [0.3.0] - 2026-12-08
 
 ### Added
@@ -40,7 +53,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Architecture, roadmap, and agent development guidance documents.
 - Minimal smoke UI to detect Edge/Chrome and launch Chromium app mode.
 
-[Unreleased]: https://github.com/OWNER/SimOverlay/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/OWNER/SimOverlay/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/OWNER/SimOverlay/releases/tag/v0.4.0
 [0.3.0]: https://github.com/OWNER/SimOverlay/releases/tag/v0.3.0
 [0.2.0]: https://github.com/OWNER/SimOverlay/releases/tag/v0.2.0
 [0.1.0]: https://github.com/OWNER/SimOverlay/releases/tag/v0.1.0

@@ -2,7 +2,7 @@
 
 Lightweight Windows desktop overlay browser for golf simulator bays. Watch live sports, stream video, and browse the web in a floating window while using aboutGOLF, GSPro, TrackMan, E6 Connect, and similar Windows simulators — without modifying simulator software.
 
-> **Status:** Phase 2 (tray + startup). Transparency/click-through and production simulator validation are not complete. Do not treat this build as production-ready on a bay PC.
+> **Status:** Phase 3 (opacity, click-through, borderless, hotkeys). Browser bookmarks/streaming polish and production simulator validation are not complete. Do not treat this build as production-ready on a bay PC.
 
 ## Goals
 
@@ -91,7 +91,7 @@ User data (settings, sessions, update cache) lives in `%LOCALAPPDATA%\SimOverlay
 - Semantic Versioning via [Directory.Build.props](Directory.Build.props)
 - Changelog: [CHANGELOG.md](CHANGELOG.md)
 - Tag `vX.Y.Z` to trigger the release workflow
-- Current version: **0.3.0**
+- Current version: **0.4.0**
 
 ## Local verification
 
@@ -104,6 +104,7 @@ Recorded on the development host (not the simulator bay):
 | Portable package (`scripts/package.ps1`) | `artifacts/SimOverlay-<version>-win-anycpu.zip` |
 | Overlay always-on-top / resize / persist | Phase 1 |
 | Tray show/hide/exit + Start with Windows | Phase 2 |
+| Opacity / click-through / borderless / hotkeys | Phase 3 |
 | aboutGOLF bay coexistence | **Not tested** — see [docs/manual-tests](docs/manual-tests) |
 
 ## Compatibility statement

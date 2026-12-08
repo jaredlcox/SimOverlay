@@ -99,10 +99,11 @@ No GitHub tokens or credentials are embedded in binaries. Public release assets 
 | Display | 1920×1080 projector + possible multi-monitor | Phase 1+/6 |
 | Simulator | aboutGOLF may use exclusive fullscreen / GPU flip | Unverified |
 
-## Known limitations (Phase 2)
+## Known limitations (Phase 3)
 
 - Browser is a separate top-level window aligned to the host content area (not an in-process control).
-- No click-through, transparency, borderless viewing mode, or global hotkeys yet (Phase 3).
+- Click-through disables mouse input to the overlay; exit via hotkey or tray only.
+- Global hotkeys may conflict with other apps or simulator software; failures are reported in the status bar.
 - Start with Windows uses HKCU Run pointing at the current portable EXE path; moving the install folder requires re-enabling the option.
 - No Authenticode signing (SHA-256 only).
 - Streaming DRM in `--app` / custom profiles is unverified.

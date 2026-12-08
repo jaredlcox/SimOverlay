@@ -24,6 +24,10 @@ namespace SimOverlay.Tests
                 settings.MinimizeToTray = false;
                 settings.CloseToTray = false;
                 settings.StartWithWindows = true;
+                settings.OpacityPercent = 70;
+                settings.ClickThrough = true;
+                settings.Borderless = true;
+                settings.HotkeysEnabled = false;
                 settings.Save(path);
 
                 var loaded = AppSettings.Load(path);
@@ -37,6 +41,10 @@ namespace SimOverlay.Tests
                 Assert.That(loaded.MinimizeToTray, Is.False);
                 Assert.That(loaded.CloseToTray, Is.False);
                 Assert.That(loaded.StartWithWindows, Is.True);
+                Assert.That(loaded.OpacityPercent, Is.EqualTo(70));
+                Assert.That(loaded.ClickThrough, Is.True);
+                Assert.That(loaded.Borderless, Is.True);
+                Assert.That(loaded.HotkeysEnabled, Is.False);
             }
             finally
             {

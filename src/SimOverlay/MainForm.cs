@@ -16,6 +16,7 @@ namespace SimOverlay
         private readonly TrayIconController _tray;
         private readonly Timer _persistTimer;
         private readonly Timer _syncTimer;
+        private HotkeyService _hotkeys;
 
         private readonly Panel _toolbar;
         private readonly TextBox _urlBox;
@@ -23,6 +24,10 @@ namespace SimOverlay
         private readonly Button _stopButton;
         private readonly CheckBox _topMostCheck;
         private readonly CheckBox _startWithWindowsCheck;
+        private readonly CheckBox _clickThroughCheck;
+        private readonly CheckBox _borderlessCheck;
+        private readonly Label _opacityLabel;
+        private readonly TrackBar _opacityTrack;
         private readonly Label _statusLabel;
         private readonly Panel _contentPanel;
         private readonly Label _contentHint;
@@ -40,15 +45,13 @@ namespace SimOverlay
             _launcher = new BrowserLauncher(_paths);
             _session = new BrowserSession(_launcher);
             _startup = new StartupRegistration();
-
-            // Keep settings and registry in sync on launch (registry is source of truth for enabled state).
             _settings.StartWithWindows = _startup.IsEnabled();
 
             Text = "SimOverlay";
             Name = "SimOverlayMain";
             Font = new Font("Segoe UI", 9F, FontStyle.Regular, GraphicsUnit.Point);
             FormBorderStyle = FormBorderStyle.Sizable;
-            MinimumSize = new Size(520, 360);
+            MinimumSize = new Size(560, 380);
             StartPosition = FormStartPosition.Manual;
             ShowInTaskbar = true;
             KeyPreview = true;
@@ -56,10 +59,11 @@ namespace SimOverlay
             _toolbar = new Panel
             {
                 Dock = DockStyle.Top,
-                Height = 96,
+                Height = 128,
                 Padding = new Padding(8),
                 BackColor = Color.FromArgb(32, 36, 40)
             };
+            _toolbar.MouseDown += OnToolbarMouseDown;
 
             var title = new Label
             {
@@ -69,6 +73,7 @@ namespace SimOverlay
                 Location = new Point(12, 10),
                 Font = new Font("Segoe UI", 10F, FontStyle.Bold, GraphicsUnit.Point)
             };
+            title.MouseDown += OnToolbarMouseDown;
 
             _urlBox = new TextBox
             {
@@ -78,43 +83,45 @@ namespace SimOverlay
                 Text = _settings.LastUrl
             };
 
-            _launchButton = new Button
-            {
-                Text = "Open",
-                Location = new Point(380, 34),
-                Size = new Size(64, 24),
-                Anchor = AnchorStyles.Top | AnchorStyles.Right
-            };
+            _launchButton = CreateToolbarButton("Open", new Point(380, 34));
             _launchButton.Click += (s, e) => LaunchOrSyncBrowser();
 
-            _stopButton = new Button
-            {
-                Text = "Stop",
-                Location = new Point(450, 34),
-                Size = new Size(64, 24),
-                Anchor = AnchorStyles.Top | AnchorStyles.Right
-            };
+            _stopButton = CreateToolbarButton("Stop", new Point(450, 34));
             _stopButton.Click += (s, e) => StopBrowser();
 
-            _topMostCheck = new CheckBox
-            {
-                Text = "Always on top",
-                ForeColor = Color.White,
-                AutoSize = true,
-                Location = new Point(12, 68),
-                Checked = _settings.AlwaysOnTop
-            };
+            _topMostCheck = CreateToolbarCheck("Always on top", new Point(12, 68), _settings.AlwaysOnTop);
             _topMostCheck.CheckedChanged += OnTopMostChanged;
 
-            _startWithWindowsCheck = new CheckBox
-            {
-                Text = "Start with Windows",
-                ForeColor = Color.White,
-                AutoSize = true,
-                Location = new Point(140, 68),
-                Checked = _settings.StartWithWindows
-            };
+            _startWithWindowsCheck = CreateToolbarCheck("Start with Windows", new Point(140, 68), _settings.StartWithWindows);
             _startWithWindowsCheck.CheckedChanged += OnStartWithWindowsChanged;
+
+            _clickThroughCheck = CreateToolbarCheck("Click-through", new Point(300, 68), _settings.ClickThrough);
+            _clickThroughCheck.CheckedChanged += OnClickThroughChanged;
+
+            _borderlessCheck = CreateToolbarCheck("Borderless", new Point(420, 68), _settings.Borderless);
+            _borderlessCheck.CheckedChanged += OnBorderlessChanged;
+
+            _opacityLabel = new Label
+            {
+                AutoSize = true,
+                ForeColor = Color.White,
+                Location = new Point(12, 98),
+                Text = "Opacity"
+            };
+
+            _opacityTrack = new TrackBar
+            {
+                Location = new Point(70, 92),
+                Width = 220,
+                Minimum = 20,
+                Maximum = 100,
+                TickFrequency = 10,
+                SmallChange = 5,
+                LargeChange = 10,
+                Value = WindowStyleHelper.ClampOpacity(_settings.OpacityPercent),
+                Anchor = AnchorStyles.Left | AnchorStyles.Top
+            };
+            _opacityTrack.ValueChanged += OnOpacityChanged;
 
             _toolbar.Controls.Add(title);
             _toolbar.Controls.Add(_urlBox);
@@ -122,6 +129,10 @@ namespace SimOverlay
             _toolbar.Controls.Add(_stopButton);
             _toolbar.Controls.Add(_topMostCheck);
             _toolbar.Controls.Add(_startWithWindowsCheck);
+            _toolbar.Controls.Add(_clickThroughCheck);
+            _toolbar.Controls.Add(_borderlessCheck);
+            _toolbar.Controls.Add(_opacityLabel);
+            _toolbar.Controls.Add(_opacityTrack);
             _toolbar.Resize += (s, e) => LayoutToolbar();
 
             _contentPanel = new Panel
@@ -136,8 +147,7 @@ namespace SimOverlay
                 TextAlign = ContentAlignment.MiddleCenter,
                 ForeColor = Color.FromArgb(180, 180, 180),
                 Text = "Browser content aligns to this area." + Environment.NewLine +
-                       "Enter a URL and click Open." + Environment.NewLine + Environment.NewLine +
-                       "Minimize or close can send SimOverlay to the tray."
+                       "Hotkeys: Ctrl+Shift+O show/hide, C click-through, B borderless, Up/Down opacity."
             };
             _contentPanel.Controls.Add(_contentHint);
 
@@ -170,11 +180,9 @@ namespace SimOverlay
             _tray.ShowRequested += (s, e) => ShowFromTray();
             _tray.HideRequested += (s, e) => HideToTray(showBalloon: false);
             _tray.ExitRequested += (s, e) => ExitApplication();
-            _tray.AlwaysOnTopChanged += (s, enabled) =>
-            {
-                if (_syncingUi) return;
-                _topMostCheck.Checked = enabled;
-            };
+            _tray.AlwaysOnTopChanged += (s, enabled) => { if (!_syncingUi) _topMostCheck.Checked = enabled; };
+            _tray.ClickThroughChanged += (s, enabled) => { if (!_syncingUi) _clickThroughCheck.Checked = enabled; };
+            _tray.BorderlessChanged += (s, enabled) => { if (!_syncingUi) _borderlessCheck.Checked = enabled; };
             _tray.MinimizeToTrayChanged += (s, enabled) =>
             {
                 if (_syncingUi) return;
@@ -189,10 +197,14 @@ namespace SimOverlay
                 PersistSettings();
                 SyncTrayMenu();
             };
-            _tray.StartWithWindowsChanged += (s, enabled) =>
+            _tray.StartWithWindowsChanged += (s, enabled) => { if (!_syncingUi) _startWithWindowsCheck.Checked = enabled; };
+            _tray.HotkeysChanged += (s, enabled) =>
             {
                 if (_syncingUi) return;
-                _startWithWindowsCheck.Checked = enabled;
+                _settings.HotkeysEnabled = enabled;
+                ApplyHotkeyRegistration();
+                PersistSettings();
+                SyncTrayMenu();
             };
 
             Load += OnFormLoad;
@@ -212,12 +224,47 @@ namespace SimOverlay
             SyncTrayMenu();
         }
 
+        private static Button CreateToolbarButton(string text, Point location)
+        {
+            return new Button
+            {
+                Text = text,
+                Location = location,
+                Size = new Size(64, 24),
+                Anchor = AnchorStyles.Top | AnchorStyles.Right,
+                ForeColor = Color.Black,
+                BackColor = Color.WhiteSmoke,
+                FlatStyle = FlatStyle.Standard,
+                UseVisualStyleBackColor = false
+            };
+        }
+
+        private static CheckBox CreateToolbarCheck(string text, Point location, bool isChecked)
+        {
+            return new CheckBox
+            {
+                Text = text,
+                ForeColor = Color.White,
+                AutoSize = true,
+                Location = location,
+                Checked = isChecked
+            };
+        }
+
         private void OnFormLoad(object sender, EventArgs e)
         {
             ApplyRestoredBounds();
+            ApplyBorderless(_settings.Borderless, persist: false);
+            ApplyOpacity(_settings.OpacityPercent, persist: false);
             TopMost = _settings.AlwaysOnTop;
             WindowZOrder.SetAlwaysOnTop(Handle, _settings.AlwaysOnTop);
-            SetStatus("Overlay ready. Use the tray icon to show, hide, or exit.");
+            ApplyClickThrough(_settings.ClickThrough, persist: false);
+
+            _hotkeys = new HotkeyService(Handle);
+            _hotkeys.HotkeyPressed += OnHotkeyPressed;
+            ApplyHotkeyRegistration();
+
+            SetStatus("Overlay ready. Tray + hotkeys available; click-through uses Ctrl+Shift+C to exit.");
             SyncTrayMenu();
         }
 
@@ -287,28 +334,32 @@ namespace SimOverlay
 
                 _settings.LastUrl = url;
                 var bounds = GetContentScreenBounds();
+                var opacity = _opacityTrack.Value;
+                var clickThrough = _clickThroughCheck.Checked;
+                var topMost = _topMostCheck.Checked;
+
                 if (_session.IsRunning)
                 {
-                    if (!_session.SyncBounds(bounds, _topMostCheck.Checked))
+                    if (!_session.SyncBounds(bounds, topMost, opacity, clickThrough))
                     {
                         _session.TryAttachWindow(TimeSpan.FromSeconds(2));
-                        _session.SyncBounds(bounds, _topMostCheck.Checked);
+                        _session.SyncBounds(bounds, topMost, opacity, clickThrough);
                     }
                     SetStatus("Repositioned browser window.");
                 }
                 else
                 {
                     SetStatus("Launching browser...");
-                    _session.Start(url, bounds, _topMostCheck.Checked);
+                    _session.Start(url, bounds, topMost, opacity, clickThrough);
                     if (_session.WindowHandle == IntPtr.Zero)
                     {
                         _session.TryAttachWindow(TimeSpan.FromSeconds(5));
-                        _session.SyncBounds(bounds, _topMostCheck.Checked);
+                        _session.SyncBounds(bounds, topMost, opacity, clickThrough);
                     }
 
                     _syncTimer.Start();
                     _contentHint.Text = "Browser window is orchestrated to this area." + Environment.NewLine +
-                                        "Resize or move SimOverlay to reposition it.";
+                                        "Hotkeys: Ctrl+Shift+O/C/B and Up/Down for opacity.";
                     SetStatus(_session.WindowHandle != IntPtr.Zero
                         ? "Browser attached (PID " + _session.ProcessId + ")."
                         : "Browser started; waiting for window handle...");
@@ -328,7 +379,7 @@ namespace SimOverlay
             _syncTimer.Stop();
             _session.Stop(closeBrowser: true);
             _contentHint.Text = "Browser content aligns to this area." + Environment.NewLine +
-                                "Enter a URL and click Open.";
+                                "Hotkeys: Ctrl+Shift+O show/hide, C click-through, B borderless, Up/Down opacity.";
             SetStatus("Browser stopped.");
         }
 
@@ -344,7 +395,11 @@ namespace SimOverlay
                 return;
             }
 
-            _session.SyncBounds(GetContentScreenBounds(), _topMostCheck.Checked);
+            _session.SyncBounds(
+                GetContentScreenBounds(),
+                _topMostCheck.Checked,
+                _opacityTrack.Value,
+                _clickThroughCheck.Checked);
         }
 
         private ScreenRect GetContentScreenBounds()
@@ -359,11 +414,7 @@ namespace SimOverlay
 
         private void OnTopMostChanged(object sender, EventArgs e)
         {
-            if (_syncingUi)
-            {
-                return;
-            }
-
+            if (_syncingUi) return;
             TopMost = _topMostCheck.Checked;
             WindowZOrder.SetAlwaysOnTop(Handle, _topMostCheck.Checked);
             _settings.AlwaysOnTop = _topMostCheck.Checked;
@@ -374,11 +425,7 @@ namespace SimOverlay
 
         private void OnStartWithWindowsChanged(object sender, EventArgs e)
         {
-            if (_syncingUi)
-            {
-                return;
-            }
-
+            if (_syncingUi) return;
             try
             {
                 _startup.SetEnabled(_startWithWindowsCheck.Checked, Application.ExecutablePath);
@@ -399,6 +446,171 @@ namespace SimOverlay
             }
         }
 
+        private void OnClickThroughChanged(object sender, EventArgs e)
+        {
+            if (_syncingUi) return;
+            ApplyClickThrough(_clickThroughCheck.Checked, persist: true);
+        }
+
+        private void OnBorderlessChanged(object sender, EventArgs e)
+        {
+            if (_syncingUi) return;
+            ApplyBorderless(_borderlessCheck.Checked, persist: true);
+        }
+
+        private void OnOpacityChanged(object sender, EventArgs e)
+        {
+            if (_syncingUi) return;
+            ApplyOpacity(_opacityTrack.Value, persist: true);
+        }
+
+        private void ApplyClickThrough(bool enabled, bool persist)
+        {
+            _settings.ClickThrough = enabled;
+            WindowStyleHelper.SetClickThrough(Handle, enabled);
+            SyncBrowserWindow();
+            if (enabled)
+            {
+                SetStatus("Click-through ON — mouse passes through. Disable with Ctrl+Shift+C or tray.");
+                _tray.ShowBalloon("SimOverlay", "Click-through enabled. Press Ctrl+Shift+C to disable.");
+            }
+            else
+            {
+                SetStatus("Click-through OFF.");
+            }
+
+            if (persist)
+            {
+                PersistSettings();
+                SyncTrayMenu();
+            }
+        }
+
+        private void ApplyBorderless(bool enabled, bool persist)
+        {
+            _suspendPersist = true;
+            try
+            {
+                _settings.Borderless = enabled;
+                FormBorderStyle = enabled ? FormBorderStyle.None : FormBorderStyle.Sizable;
+                // Re-apply topmost after frame change.
+                WindowZOrder.SetAlwaysOnTop(Handle, _settings.AlwaysOnTop);
+                WindowStyleHelper.SetClickThrough(Handle, _settings.ClickThrough);
+                ApplyOpacity(_settings.OpacityPercent, persist: false);
+                SetStatus(enabled
+                    ? "Borderless ON — drag the toolbar to move; Ctrl+Shift+B to restore chrome."
+                    : "Borderless OFF.");
+            }
+            finally
+            {
+                _suspendPersist = false;
+            }
+
+            if (persist)
+            {
+                PersistSettings();
+                SyncTrayMenu();
+                SyncBrowserWindow();
+            }
+        }
+
+        private void ApplyOpacity(int percent, bool persist)
+        {
+            percent = WindowStyleHelper.ClampOpacity(percent);
+            _settings.OpacityPercent = percent;
+            if (_opacityTrack.Value != percent)
+            {
+                _syncingUi = true;
+                _opacityTrack.Value = percent;
+                _syncingUi = false;
+            }
+
+            Opacity = percent / 100.0;
+            WindowStyleHelper.SetOpacity(Handle, percent);
+            SyncBrowserWindow();
+            _opacityLabel.Text = "Opacity " + percent + "%";
+
+            if (persist)
+            {
+                PersistSettings();
+            }
+        }
+
+        private void OnToolbarMouseDown(object sender, MouseEventArgs e)
+        {
+            if (e.Button != MouseButtons.Left || !_settings.Borderless)
+            {
+                return;
+            }
+
+            NativeMethods.ReleaseCapture();
+            NativeMethods.SendMessage(Handle, NativeMethods.WmNclButtonDown, new IntPtr(NativeMethods.HtCaption), IntPtr.Zero);
+        }
+
+        private void ApplyHotkeyRegistration()
+        {
+            if (_hotkeys == null)
+            {
+                return;
+            }
+
+            if (!_settings.HotkeysEnabled)
+            {
+                _hotkeys.UnregisterAll();
+                SetStatus("Global hotkeys disabled.");
+                return;
+            }
+
+            var failures = _hotkeys.RegisterDefaults();
+            if (failures.Count == 0)
+            {
+                SetStatus("Hotkeys: Ctrl+Shift+O/C/B, Ctrl+Shift+Up/Down.");
+            }
+            else
+            {
+                SetStatus("Some hotkeys unavailable (conflict): " + string.Join(", ", failures), error: true);
+            }
+        }
+
+        private void OnHotkeyPressed(object sender, OverlayHotkey hotkey)
+        {
+            switch (hotkey)
+            {
+                case OverlayHotkey.ToggleVisible:
+                    if (Visible)
+                    {
+                        HideToTray(showBalloon: false);
+                    }
+                    else
+                    {
+                        ShowFromTray();
+                    }
+                    break;
+                case OverlayHotkey.ToggleClickThrough:
+                    _clickThroughCheck.Checked = !_clickThroughCheck.Checked;
+                    break;
+                case OverlayHotkey.ToggleBorderless:
+                    _borderlessCheck.Checked = !_borderlessCheck.Checked;
+                    break;
+                case OverlayHotkey.OpacityUp:
+                    ApplyOpacity(_opacityTrack.Value + 5, persist: true);
+                    break;
+                case OverlayHotkey.OpacityDown:
+                    ApplyOpacity(_opacityTrack.Value - 5, persist: true);
+                    break;
+            }
+        }
+
+        protected override void WndProc(ref Message m)
+        {
+            if (_hotkeys != null && _hotkeys.ProcessMessage(ref m))
+            {
+                return;
+            }
+
+            base.WndProc(ref m);
+        }
+
         private void OnResize(object sender, EventArgs e)
         {
             if (_isClosing || _exitRequested)
@@ -414,14 +626,13 @@ namespace SimOverlay
 
         private void HideToTray(bool showBalloon)
         {
-            if (!Visible && WindowState == FormWindowState.Minimized)
-            {
-                // Already hidden path.
-            }
-
             ShowInTaskbar = false;
             Hide();
-            WindowState = FormWindowState.Normal;
+            if (WindowState == FormWindowState.Minimized)
+            {
+                WindowState = FormWindowState.Normal;
+            }
+
             SyncTrayMenu();
             if (showBalloon)
             {
@@ -443,6 +654,8 @@ namespace SimOverlay
             Activate();
             TopMost = _settings.AlwaysOnTop;
             WindowZOrder.SetAlwaysOnTop(Handle, _settings.AlwaysOnTop);
+            ApplyClickThrough(_settings.ClickThrough, persist: false);
+            ApplyOpacity(_settings.OpacityPercent, persist: false);
             SyncBrowserWindow();
             SyncTrayMenu();
             SetStatus("Restored from tray.");
@@ -461,9 +674,12 @@ namespace SimOverlay
             {
                 _tray.SyncMenuState(
                     _settings.AlwaysOnTop,
+                    _settings.ClickThrough,
+                    _settings.Borderless,
                     _settings.MinimizeToTray,
                     _settings.CloseToTray,
                     _settings.StartWithWindows,
+                    _settings.HotkeysEnabled,
                     Visible && WindowState != FormWindowState.Minimized);
             }
             finally
@@ -520,6 +736,9 @@ namespace SimOverlay
             _settings.AlwaysOnTop = _topMostCheck.Checked;
             _settings.LastUrl = (_urlBox.Text ?? string.Empty).Trim();
             _settings.StartWithWindows = _startWithWindowsCheck.Checked;
+            _settings.ClickThrough = _clickThroughCheck.Checked;
+            _settings.Borderless = _borderlessCheck.Checked;
+            _settings.OpacityPercent = _opacityTrack.Value;
             _settings.Save(_paths.SettingsPath);
         }
 
@@ -535,6 +754,12 @@ namespace SimOverlay
             _isClosing = true;
             _persistTimer.Stop();
             _syncTimer.Stop();
+            if (_hotkeys != null)
+            {
+                _hotkeys.Dispose();
+                _hotkeys = null;
+            }
+
             PersistSettings();
             _session.Dispose();
             _tray.Dispose();
@@ -552,6 +777,12 @@ namespace SimOverlay
             {
                 _persistTimer.Dispose();
                 _syncTimer.Dispose();
+                if (_hotkeys != null)
+                {
+                    _hotkeys.Dispose();
+                    _hotkeys = null;
+                }
+
                 _session.Dispose();
                 _tray.Dispose();
             }

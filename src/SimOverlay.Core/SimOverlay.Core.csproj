@@ -55,6 +55,7 @@
     <Compile Include="UpdateApplier.cs" />
     <Compile Include="UpdateManifest.cs" />
     <Compile Include="WindowBoundsHelper.cs" />
+    <Compile Include="WindowStyleHelper.cs" />
     <Compile Include="WindowZOrder.cs" />
   </ItemGroup>
   <ItemGroup>

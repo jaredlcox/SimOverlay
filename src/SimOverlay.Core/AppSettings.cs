@@ -12,6 +12,7 @@ namespace SimOverlay.Core
         public const int DefaultWidth = 960;
         public const int DefaultHeight = 540;
         public const string DefaultUrl = "https://example.com";
+        public const int DefaultOpacityPercent = 100;
 
         [DataMember(Name = "windowX")]
         public int WindowX { get; set; } = 80;
@@ -42,6 +43,18 @@ namespace SimOverlay.Core
 
         [DataMember(Name = "startWithWindows")]
         public bool StartWithWindows { get; set; }
+
+        [DataMember(Name = "opacityPercent")]
+        public int OpacityPercent { get; set; } = DefaultOpacityPercent;
+
+        [DataMember(Name = "clickThrough")]
+        public bool ClickThrough { get; set; }
+
+        [DataMember(Name = "borderless")]
+        public bool Borderless { get; set; }
+
+        [DataMember(Name = "hotkeysEnabled")]
+        public bool HotkeysEnabled { get; set; } = true;
 
         public static AppSettings CreateDefault()
         {
@@ -104,6 +117,7 @@ namespace SimOverlay.Core
             if (WindowWidth < 400) WindowWidth = 400;
             if (WindowHeight < 300) WindowHeight = 300;
             if (string.IsNullOrWhiteSpace(LastUrl)) LastUrl = DefaultUrl;
+            OpacityPercent = WindowStyleHelper.ClampOpacity(OpacityPercent);
         }
     }
 }
